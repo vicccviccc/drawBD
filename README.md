@@ -45,3 +45,19 @@ Separei o script de criação do banco do script que insere os dados. Mantive as
 - [script-dml.sql](modelagem/script-dml.sql) - cinco cenários que contam a história das operações do cemitério.
 - [consultas.sql](modelagem/consultas.sql) - consultas para conferir os registros e os relacionamentos.
 
+## Como executar no MySQL Workbench
+
+Use o MySQL 8.0.16 ou superior, com uma conexão de teste e permissão para criar bancos.
+
+1. Abra e execute `modelagem/script-ddl.sql` para criar a estrutura.
+2. Execute `modelagem/script-dml.sql` para inserir os dados fictícios.
+3. Execute `modelagem/consultas.sql` para conferir os registros e relacionamentos.
+4. Execute `modelagem/validar_integridade.sql` para conferir os valores das cobranças, a ordem das datas e a ocupação dos jazigos. O esperado é zero problemas em cada verificação.
+
+**Atenção:** o DDL recria o banco `cemiterio_atividade` e apaga os dados anteriores desse banco. Use somente em ambiente de teste. Para repetir o povoamento, execute novamente o DDL antes do DML.
+
+Os scripts de atividades anteriores e os diagramas continuam na pasta `modelagem`. Não é necessário executar todos eles junto com o DDL e DML atuais. Os [resultados da atividade](resultados/README.md) mostram os valores esperados. A validação confere inconsistências nos dados; ela não substitui as regras de negócio que ainda precisam ser implementadas no sistema, como o prazo legal de exumação.
+
+## Testes automáticos
+
+O GitHub Actions executa os scripts atuais em um MySQL 8.4 isolado, confere as quantidades esperadas de registros e verifica se as consultas de integridade retornam zero problemas. Não usa o banco local nem dados reais.

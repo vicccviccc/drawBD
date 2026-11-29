@@ -1,0 +1,40 @@
+name: Testes do banco
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mysql:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: teste_local
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -utest --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Executar scripts e conferir dados
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          set -euo pipefail
+          mysql_teste() {
+            docker exec -i -e MYSQL_PWD=teste_local "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 "$@"
+          }
+          for tentativa in 1 2; do
+            mysql_teste < modelagem/script-ddl.sql
+            mysql_teste < modelagem/script-dml.sql
+            mysql_teste < modelagem/consultas.sql
+            mysql_teste --batch --skip-column-names < modelagem/validar_integridade.sql > /tmp/integridade.tsv
+            cat /tmp/integridade.tsv
+            awk -F '\t' 'NF != 2 || $2 != 0 { falha=1 } END { exit (falha || NR != 4) }' /tmp/integridade.tsv
+            registros=$(mysql_teste --batch --skip-column-names cemiterio_atividade -e "SELECT CONCAT_WS(',', (SELECT COUNT(*) FROM Responsavel), (SELECT COUNT(*) FROM Jazigo), (SELECT COUNT(*) FROM Falecido), (SELECT COUNT(*) FROM Sepultamento), (SELECT COUNT(*) FROM Exumacao), (SELECT COUNT(*) FROM Cobranca), (SELECT COUNT(*) FROM ResponsavelEmail), (SELECT COUNT(*) FROM TipoServico), (SELECT COUNT(*) FROM ItemCobranca))")
+            echo "Registros: $registros"
+            test "$registros" = "6,7,7,7,5,7,7,5,15"
+          done
