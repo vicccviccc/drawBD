@@ -196,6 +196,7 @@ WHERE j.codigo_localizacao = 'TESTE-AUDITORIA' AND r.cpf = '000.000.000-99';
 -- RELATÓRIOS GERENCIAIS
 -- Executar somente depois dos cenarios 7 e 8 do DML.
 -- Os resultados sao da base ficticia saneada, nao de um cemiterio real.
+-- Fonte da execucao: https://github.com/vicccviccc/drawBD/actions/runs/47118855579
 
 -- 3.1 - Quais servicos foram cobrados de cada responsavel?
 -- Uso INNER JOIN em quatro tabelas para reunir os dados de cada item.
@@ -210,7 +211,23 @@ INNER JOIN Responsavel r ON r.idResponsavel = c.Responsavel_idResponsavel
 INNER JOIN ItemCobranca i ON i.idCobranca = c.idCobranca
 INNER JOIN TipoServico s ON s.idServico = i.idServico
 ORDER BY c.data_emissao DESC, subtotal DESC, c.idCobranca, s.idServico;
--- Resultado encontrado: pendente de execucao apos o saneamento.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idCobranca | data_emissao | responsavel | servico | quantidade | precoPraticado | subtotal | status_pagamento | forma_pagamento
+-- 7 | 2026-11-13 | André Batista | Serviço de sepultamento | 1 | 250.00 | 250.00 | Pendente | Nao informado
+-- 7 | 2026-11-13 | André Batista | Limpeza do jazigo | 2 | 80.00 | 160.00 | Pendente | Nao informado
+-- 7 | 2026-11-13 | André Batista | Manutenção anual do jazigo | 1 | 120.00 | 120.00 | Pendente | Nao informado
+-- 6 | 2026-11-04 | Helena Duarte | Serviço de sepultamento | 1 | 250.00 | 250.00 | Pago | Nao informado
+-- 6 | 2026-11-04 | Helena Duarte | Manutenção anual do jazigo | 1 | 120.00 | 120.00 | Pago | Nao informado
+-- 5 | 2025-06-17 | Renata Melo | Serviço de exumação | 1 | 300.00 | 300.00 | Pago | Nao informado
+-- 5 | 2025-06-17 | Renata Melo | Transferência para ossuário externo | 1 | 100.00 | 100.00 | Pago | Nao informado
+-- 5 | 2025-06-17 | Renata Melo | Limpeza do jazigo | 1 | 80.00 | 80.00 | Pago | Nao informado
+-- 4 | 2025-05-13 | Paulo Ribeiro | Serviço de exumação | 1 | 300.00 | 300.00 | Pago | Nao informado
+-- 4 | 2025-05-13 | Paulo Ribeiro | Limpeza do jazigo | 1 | 80.00 | 80.00 | Pago | Nao informado
+-- 3 | 2025-04-08 | Lúcia Fernandes | Serviço de exumação | 1 | 300.00 | 300.00 | Pago | Cartao
+-- 2 | 2025-03-12 | Marcos Nogueira | Serviço de exumação | 1 | 300.00 | 300.00 | Pago | Dinheiro
+-- 2 | 2025-03-12 | Marcos Nogueira | Transferência para ossuário externo | 1 | 100.00 | 100.00 | Pago | Dinheiro
+-- 1 | 2025-02-10 | Helena Duarte | Serviço de exumação | 1 | 300.00 | 300.00 | Pago | PIX
+-- 1 | 2025-02-10 | Helena Duarte | Limpeza do jazigo | 1 | 80.00 | 80.00 | Pago | PIX
 
 -- 3.2 - Quais jazigos nunca receberam um sepultamento?
 -- LEFT JOIN conserva os jazigos mesmo sem registro de sepultamento.
@@ -223,7 +240,9 @@ LEFT JOIN Responsavel r ON r.idResponsavel = j.Responsavel_idResponsavel
 LEFT JOIN Sepultamento s ON s.Jazigo_id_jazigo = j.id_jazigo
 WHERE s.id_sepultamento IS NULL
 ORDER BY r.nome, j.codigo_localizacao;
--- Resultado encontrado: pendente de execucao apos o saneamento.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- id_jazigo | responsavel | codigo_localizacao | capacidade_maxima | status_ocupacao
+-- 7 | Helena Duarte | Setor C, Quadra 3, Nº 07 | 3 | Disponivel
 
 -- 3.3 - Quais servicos geraram mais receita recebida?
 -- Considero somente cobrancas pagas. COUNT DISTINCT conta cobrancas
@@ -239,4 +258,10 @@ INNER JOIN Cobranca c ON c.idCobranca = i.idCobranca
 WHERE c.status_pagamento = 'Pago'
 GROUP BY s.idServico, s.codigo, s.descricao
 ORDER BY receita_recebida DESC, s.codigo;
--- Resultado encontrado: pendente de execucao apos o saneamento.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- codigo | descricao | cobrancas_pagas | quantidade_servicos | receita_recebida
+-- EXUMACAO | Serviço de exumação | 5 | 5 | 1500.00
+-- SEPULTAMENTO | Serviço de sepultamento | 1 | 1 | 250.00
+-- LIMPEZA | Limpeza do jazigo | 3 | 3 | 240.00
+-- TRANSFERENCIA | Transferência para ossuário externo | 2 | 2 | 200.00
+-- MANUTENCAO | Manutenção anual do jazigo | 1 | 1 | 120.00

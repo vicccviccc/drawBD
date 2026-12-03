@@ -28,9 +28,13 @@ jobs:
             docker exec -i -e MYSQL_PWD=teste_local "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 "$@"
           }
           for tentativa in 1 2; do
-            mysql_teste < modelagem/script-ddl.sql
-            # Monta a base ate o cenario 6, antes de corrigir ou excluir.
-            awk '/^-- Cenário 7 /{exit} {print}' modelagem/script-dml.sql | mysql_teste
+            # Recria somente a estrutura original e povoa a base inicial.
+            awk '/^-- ETAPA 1 /{exit} {print}' modelagem/script-ddl.sql | mysql_teste
+            awk '/^-- Cenário 6 /{exit} {print}' modelagem/script-dml.sql | mysql_teste
+            # Simula a evolucao da estrutura sobre dados que ja existem.
+            awk '/^-- ETAPA 1 /{p=1} p' modelagem/script-ddl.sql | mysql_teste cemiterio_atividade
+            # Acrescenta os tres registros invalidos do cenario de auditoria.
+            awk '/^-- Cenário 7 /{exit} /^-- Cenário 6 /{p=1} p' modelagem/script-dml.sql | mysql_teste cemiterio_atividade
             # Executa e registra as investigacoes antes das alteracoes.
             awk '/^-- RELATÓRIOS GERENCIAIS/{exit} {print}' modelagem/script-dql.sql | mysql_teste cemiterio_atividade --batch
             # Executa o saneamento e expurgo somente depois da investigacao.
