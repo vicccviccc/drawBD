@@ -180,3 +180,20 @@ UPDATE Jazigo SET status_ocupacao = 'Ocupado' WHERE id_jazigo = 6;
 
 -- Salvei os registros para poder consultar depois.
 COMMIT;
+
+-- Cenário 6 - Simulacao de registros de teste esquecidos no sistema
+-- A base anterior estava consistente. Para simular uma auditoria sem
+-- apagar dados validos, cadastrei um responsavel ficticio de teste,
+-- um email e um jazigo de teste. Eles serao localizados na investigacao.
+-- Nao atribui IDs manualmente: o AUTO_INCREMENT gera as chaves.
+INSERT INTO Responsavel (nome, cpf, telefone, endereco)
+VALUES ('Cadastro Teste Auditoria', '000.000.000-99', NULL, 'Endereco ficticio de teste');
+
+-- Uso o CPF unico para localizar o cadastro pai ao criar os filhos.
+INSERT INTO ResponsavelEmail (idResponsavel, email, tipo, data_cadastro)
+SELECT idResponsavel, 'teste.auditoria@example.com', 'Pessoal', '2027-03-01'
+FROM Responsavel WHERE cpf = '000.000.000-99';
+
+INSERT INTO Jazigo (codigo_localizacao, tipo_estrutura, capacidade_maxima, Responsavel_idResponsavel)
+SELECT 'TESTE-AUDITORIA', 'Gaveta', 1, idResponsavel
+FROM Responsavel WHERE cpf = '000.000.000-99';

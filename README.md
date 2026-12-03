@@ -43,7 +43,7 @@ Separei o script de criação do banco do script que insere os dados. Mantive as
 - [Modelo relacional](modelagem/modelo-relacional.md)
 - [script-ddl.sql](modelagem/script-ddl.sql) - criação das nove tabelas, chaves e restrições.
 - [script-dml.sql](modelagem/script-dml.sql) - cinco cenários que contam a história das operações do cemitério.
-- [consultas.sql](modelagem/consultas.sql) - consultas para conferir os registros e os relacionamentos.
+- [script-dql.sql](modelagem/script-dql.sql) - consultas para conferir os registros e os relacionamentos.
 
 ## Como executar no MySQL Workbench
 
@@ -51,7 +51,7 @@ Use o MySQL 8.0.16 ou superior, com uma conexão de teste e permissão para cria
 
 1. Abra e execute `modelagem/script-ddl.sql` para criar a estrutura.
 2. Execute `modelagem/script-dml.sql` para inserir os dados fictícios.
-3. Execute `modelagem/consultas.sql` para conferir os registros e relacionamentos.
+3. Selecione o schema `cemiterio_atividade` e execute as consultas de `modelagem/script-dql.sql`.
 4. Execute `modelagem/validar_integridade.sql` para conferir os valores das cobranças, a ordem das datas e a ocupação dos jazigos. O esperado é zero problemas em cada verificação.
 
 **Atenção:** o DDL recria o banco `cemiterio_atividade` e apaga os dados anteriores desse banco. Use somente em ambiente de teste. Para repetir o povoamento, execute novamente o DDL antes do DML.
@@ -61,3 +61,7 @@ Os scripts de atividades anteriores e os diagramas continuam na pasta `modelagem
 ## Testes automáticos
 
 O GitHub Actions executa os scripts atuais em um MySQL 8.4 isolado, confere as quantidades esperadas de registros e verifica se as consultas de integridade retornam zero problemas. Não usa o banco local nem dados reais.
+
+## Evolução e auditoria do banco
+
+A nova etapa acrescenta ALTER TABLE ao fim do DDL e investigações ao DQL (antes chamado consultas.sql). Os registros inválidos são fictícios, criados somente para simular a auditoria. A execução completa do DDL é exclusiva do ambiente de teste; para evoluir a base existente, rode apenas os novos ALTER TABLE. Execute o cenário 6 do DML uma vez e depois as investigações do DQL antes de qualquer saneamento.

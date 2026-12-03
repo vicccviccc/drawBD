@@ -30,11 +30,11 @@ jobs:
           for tentativa in 1 2; do
             mysql_teste < modelagem/script-ddl.sql
             mysql_teste < modelagem/script-dml.sql
-            mysql_teste < modelagem/consultas.sql
+            mysql_teste cemiterio_atividade --batch < modelagem/script-dql.sql
             mysql_teste --batch --skip-column-names < modelagem/validar_integridade.sql > /tmp/integridade.tsv
             cat /tmp/integridade.tsv
             awk -F '\t' 'NF != 2 || $2 != 0 { falha=1 } END { exit (falha || NR != 4) }' /tmp/integridade.tsv
             registros=$(mysql_teste --batch --skip-column-names cemiterio_atividade -e "SELECT CONCAT_WS(',', (SELECT COUNT(*) FROM Responsavel), (SELECT COUNT(*) FROM Jazigo), (SELECT COUNT(*) FROM Falecido), (SELECT COUNT(*) FROM Sepultamento), (SELECT COUNT(*) FROM Exumacao), (SELECT COUNT(*) FROM Cobranca), (SELECT COUNT(*) FROM ResponsavelEmail), (SELECT COUNT(*) FROM TipoServico), (SELECT COUNT(*) FROM ItemCobranca))")
             echo "Registros: $registros"
-            test "$registros" = "6,7,7,7,5,7,7,5,15"
+            test "$registros" = "7,8,7,7,5,7,8,5,15"
           done
