@@ -119,3 +119,26 @@ CREATE TABLE ItemCobranca (
 
 -- A lotacao do jazigo e o prazo de exumacao ainda precisam
 -- ser conferidos pela logica do sistema, nao apenas pelas FKs.
+
+-- ETAPA 1 - Evolucao da estrutura depois do lancamento
+-- Em producao, executar somente os ALTER TABLE abaixo. O DROP do inicio
+-- pertence a montagem da base de teste e apaga o historico se rodado novamente.
+
+-- A administracao precisa saber quais cadastros ja foram revisados.
+-- O DEFAULT 0 mantém os cadastros antigos como ainda nao conferidos.
+-- O CHECK aceita apenas 0 (nao conferido) ou 1 (conferido).
+ALTER TABLE Responsavel
+    ADD COLUMN cadastro_conferido TINYINT NOT NULL DEFAULT 0,
+    ADD CONSTRAINT ck_responsavel_conferido CHECK (cadastro_conferido IN (0, 1));
+
+-- Alguns enderecos podem ter complemento e ponto de referencia.
+-- Aumentei o limite de 255 para 350 sem perder o conteudo anterior.
+ALTER TABLE Responsavel MODIFY COLUMN endereco VARCHAR(350);
+
+-- A tesouraria precisa identificar como cada cobranca foi paga.
+-- Como nao havia essa informacao, os registros antigos ficam como Nao informado.
+-- O CHECK impede o cadastro de uma forma de pagamento fora das opcoes.
+ALTER TABLE Cobranca
+    ADD COLUMN forma_pagamento VARCHAR(20) NOT NULL DEFAULT 'Nao informado',
+    ADD CONSTRAINT ck_cobranca_forma CHECK
+        (forma_pagamento IN ('Nao informado', 'PIX', 'Dinheiro', 'Cartao'));
