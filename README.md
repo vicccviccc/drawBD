@@ -31,9 +31,9 @@ Fiz uma versao do banco com as tabelas e chaves organizadas para a atividade de 
 
 Arquivos usados nesta atividade:
 
-- [atividade_relacionamentos.sql](modelagem/atividade_relacionamentos.sql): cria o banco todo, com as 9 tabelas e suas chaves.
+- [atividade_relacionamentos.sql](atividades-anteriores/atividade_relacionamentos.sql): cria o banco todo, com as 9 tabelas e suas chaves.
 - [MER.md](modelagem/MER.md): diagrama atualizado e explicacao das relacoes.
-- [testar_relacionamentos.sql](modelagem/testar_relacionamentos.sql): alguns INSERTs e SELECTs para conferir as ligacoes.
+- [testar_relacionamentos.sql](atividades-anteriores/testar_relacionamentos.sql): alguns INSERTs e SELECTs para conferir as ligacoes.
 
 ## Implementação SQL - DDL e DML
 
@@ -56,7 +56,7 @@ Use o MySQL 8.0.16 ou superior, com uma conexão de teste e permissão para cria
 
 **Atenção:** o DDL recria o banco `cemiterio_atividade` e apaga os dados anteriores desse banco. Use somente em ambiente de teste. Para repetir o povoamento, execute novamente o DDL antes do DML.
 
-Os scripts de atividades anteriores e os diagramas continuam na pasta `modelagem`. Não é necessário executar todos eles junto com o DDL e DML atuais. Os [resultados da atividade](resultados/README.md) mostram os valores esperados. A validação confere inconsistências nos dados; ela não substitui as regras de negócio que ainda precisam ser implementadas no sistema, como o prazo legal de exumação.
+Os scripts SQL das atividades anteriores foram separados na pasta [atividades-anteriores](atividades-anteriores/), para preservar o histórico. Os diagramas e os scripts da etapa atual permanecem na pasta `modelagem`. Não é necessário executar todos eles junto com o DDL e DML atuais. Os [resultados da atividade](resultados/README.md) mostram os valores esperados. A validação confere inconsistências nos dados; ela não substitui as regras de negócio que ainda precisam ser implementadas no sistema, como o prazo legal de exumação.
 
 ## Testes automáticos
 
