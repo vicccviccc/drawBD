@@ -197,3 +197,92 @@ FROM Responsavel WHERE cpf = '000.000.000-99';
 INSERT INTO Jazigo (codigo_localizacao, tipo_estrutura, capacidade_maxima, Responsavel_idResponsavel)
 SELECT 'TESTE-AUDITORIA', 'Gaveta', 1, idResponsavel
 FROM Responsavel WHERE cpf = '000.000.000-99';
+
+-- Cenário 7 - Auditoria e Atualização Cadastral/Operacional
+-- Antes deste bloco, execute as investigacoes U1 a U8 do script-dql.sql.
+-- Os IDs abaixo vieram do resultado real das consultas no MySQL 8.4.
+-- Cada WHERE usa a chave primaria e confere o estado anterior.
+-- Na base simulada foram revisados tres cadastros, tres comprovantes
+-- e dois jazigos. Nao alterei os dados de outros registros.
+START TRANSACTION;
+
+-- U1: Helena confirmou o cadastro, que ainda estava marcado com 0.
+UPDATE Responsavel SET cadastro_conferido = 1
+WHERE idResponsavel = 1 AND cpf = '000.000.000-01' AND cadastro_conferido = 0;
+
+-- U2: Marcos confirmou os dados cadastrais.
+UPDATE Responsavel SET cadastro_conferido = 1
+WHERE idResponsavel = 2 AND cpf = '000.000.000-02' AND cadastro_conferido = 0;
+
+-- U3: Lucia confirmou os dados cadastrais.
+UPDATE Responsavel SET cadastro_conferido = 1
+WHERE idResponsavel = 3 AND cpf = '000.000.000-03' AND cadastro_conferido = 0;
+
+-- U4: o comprovante simulado da cobranca de Helena informa PIX.
+-- O valor e a data do pagamento permanecem os mesmos.
+UPDATE Cobranca SET forma_pagamento = 'PIX'
+WHERE idCobranca = 1 AND data_emissao = '2025-02-10'
+  AND status_pagamento = 'Pago' AND forma_pagamento = 'Nao informado';
+
+-- U5: o comprovante simulado de Marcos informa dinheiro.
+UPDATE Cobranca SET forma_pagamento = 'Dinheiro'
+WHERE idCobranca = 2 AND data_emissao = '2025-03-12'
+  AND status_pagamento = 'Pago' AND forma_pagamento = 'Nao informado';
+
+-- U6: o comprovante simulado de Lucia informa cartao.
+UPDATE Cobranca SET forma_pagamento = 'Cartao'
+WHERE idCobranca = 3 AND data_emissao = '2025-04-08'
+  AND status_pagamento = 'Pago' AND forma_pagamento = 'Nao informado';
+
+-- U7: a gaveta 02 esta vazia apos a exumacao e precisa de manutencao.
+-- Repito a verificacao de ocupacao para evitar bloquear um jazigo em uso.
+UPDATE Jazigo j SET status_ocupacao = 'Manutencao'
+WHERE j.id_jazigo = 2 AND j.codigo_localizacao = 'Setor A, Quadra 1, Nº 02'
+  AND j.status_ocupacao = 'Disponivel'
+  AND NOT EXISTS (
+      SELECT 1 FROM Sepultamento s
+      LEFT JOIN Exumacao e ON e.Sepultamento_id_sepultamento = s.id_sepultamento
+      WHERE s.Jazigo_id_jazigo = j.id_jazigo AND e.idExumacao IS NULL
+  );
+
+-- U8: a gaveta 03 tambem esta vazia e precisa de manutencao.
+UPDATE Jazigo j SET status_ocupacao = 'Manutencao'
+WHERE j.id_jazigo = 3 AND j.codigo_localizacao = 'Setor A, Quadra 1, Nº 03'
+  AND j.status_ocupacao = 'Disponivel'
+  AND NOT EXISTS (
+      SELECT 1 FROM Sepultamento s
+      LEFT JOIN Exumacao e ON e.Sepultamento_id_sepultamento = s.id_sepultamento
+      WHERE s.Jazigo_id_jazigo = j.id_jazigo AND e.idExumacao IS NULL
+  );
+COMMIT;
+
+-- Cenário 8 - Expurgo de Registros Inválidos
+-- Antes deste bloco, executar D1, D2 e D3 do script-dql.sql.
+-- A investigacao encontrou um email, um jazigo e nenhuma cobranca
+-- para o responsavel de teste. O jazigo nao possui sepultamentos.
+-- Apago os dois filhos antes do pai para respeitar as FKs.
+-- Nao uso CASCADE nem desativo FOREIGN_KEY_CHECKS.
+START TRANSACTION;
+
+-- D2: o email tem PK composta, por isso uso as duas colunas no WHERE.
+DELETE FROM ResponsavelEmail
+WHERE idResponsavel = 7 AND email = 'teste.auditoria@example.com'
+  AND EXISTS (SELECT 1 FROM Responsavel r WHERE r.idResponsavel = 7
+              AND r.cpf = '000.000.000-99' AND r.nome = 'Cadastro Teste Auditoria');
+
+-- D3: removo apenas o jazigo de teste, se continuar sem sepultamentos.
+DELETE FROM Jazigo
+WHERE id_jazigo = 8 AND codigo_localizacao = 'TESTE-AUDITORIA'
+  AND Responsavel_idResponsavel = 7
+  AND NOT EXISTS (SELECT 1 FROM Sepultamento s WHERE s.Jazigo_id_jazigo = 8)
+  AND EXISTS (SELECT 1 FROM Responsavel r WHERE r.idResponsavel = 7
+              AND r.cpf = '000.000.000-99' AND r.nome = 'Cadastro Teste Auditoria');
+
+-- D1: o pai so pode ser removido depois de conferir que nao restam filhos.
+DELETE FROM Responsavel
+WHERE idResponsavel = 7 AND cpf = '000.000.000-99'
+  AND nome = 'Cadastro Teste Auditoria'
+  AND NOT EXISTS (SELECT 1 FROM ResponsavelEmail e WHERE e.idResponsavel = 7)
+  AND NOT EXISTS (SELECT 1 FROM Jazigo j WHERE j.Responsavel_idResponsavel = 7)
+  AND NOT EXISTS (SELECT 1 FROM Cobranca c WHERE c.Responsavel_idResponsavel = 7);
+COMMIT;

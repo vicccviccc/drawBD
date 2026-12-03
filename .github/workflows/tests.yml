@@ -29,12 +29,22 @@ jobs:
           }
           for tentativa in 1 2; do
             mysql_teste < modelagem/script-ddl.sql
-            mysql_teste < modelagem/script-dml.sql
-            mysql_teste cemiterio_atividade --batch < modelagem/script-dql.sql
+            # Monta a base ate o cenario 6, antes de corrigir ou excluir.
+            awk '/^-- Cenário 7 /{exit} {print}' modelagem/script-dml.sql | mysql_teste
+            # Executa e registra as investigacoes antes das alteracoes.
+            awk '/^-- RELATÓRIOS GERENCIAIS/{exit} {print}' modelagem/script-dql.sql | mysql_teste cemiterio_atividade --batch
+            # Executa o saneamento e expurgo somente depois da investigacao.
+            awk '/^-- Cenário 7 /{p=1} p' modelagem/script-dml.sql | mysql_teste cemiterio_atividade --verbose --verbose
+            # Confere os relatorios da base saneada.
+            echo 'RELATORIOS APOS SANEAMENTO'
+            awk '/^-- RELATÓRIOS GERENCIAIS/{p=1} p' modelagem/script-dql.sql | mysql_teste cemiterio_atividade --batch
+            saneados=$(mysql_teste --batch --skip-column-names cemiterio_atividade -e "SELECT CONCAT_WS(',', (SELECT COUNT(*) FROM Responsavel WHERE cadastro_conferido=1), (SELECT COUNT(*) FROM Cobranca WHERE forma_pagamento IN ('PIX','Dinheiro','Cartao')), (SELECT COUNT(*) FROM Jazigo WHERE status_ocupacao='Manutencao'), (SELECT COUNT(*) FROM Responsavel WHERE cpf='000.000.000-99'), (SELECT COUNT(*) FROM ResponsavelEmail WHERE email='teste.auditoria@example.com'), (SELECT COUNT(*) FROM Jazigo WHERE codigo_localizacao='TESTE-AUDITORIA'))")
+            echo "Conferencias de auditoria: $saneados"
+            test "$saneados" = "3,3,2,0,0,0"
             mysql_teste --batch --skip-column-names < modelagem/validar_integridade.sql > /tmp/integridade.tsv
             cat /tmp/integridade.tsv
             awk -F '\t' 'NF != 2 || $2 != 0 { falha=1 } END { exit (falha || NR != 4) }' /tmp/integridade.tsv
             registros=$(mysql_teste --batch --skip-column-names cemiterio_atividade -e "SELECT CONCAT_WS(',', (SELECT COUNT(*) FROM Responsavel), (SELECT COUNT(*) FROM Jazigo), (SELECT COUNT(*) FROM Falecido), (SELECT COUNT(*) FROM Sepultamento), (SELECT COUNT(*) FROM Exumacao), (SELECT COUNT(*) FROM Cobranca), (SELECT COUNT(*) FROM ResponsavelEmail), (SELECT COUNT(*) FROM TipoServico), (SELECT COUNT(*) FROM ItemCobranca))")
             echo "Registros: $registros"
-            test "$registros" = "7,8,7,7,5,7,8,5,15"
+            test "$registros" = "6,7,7,7,5,7,7,5,15"
           done

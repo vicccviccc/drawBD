@@ -69,24 +69,34 @@ ORDER BY j.id_jazigo;
 
 -- INVESTIGAÇÃO PARA SANEAMENTO (UPDATES)
 -- Auditoria ficticia em marco de 2027. Executar antes das alteracoes.
+-- As linhas abaixo foram copiadas da execucao real em MySQL 8.4:
+-- https://github.com/vicccviccc/drawBD/actions/runs/47118366186
+-- O teste foi feito duas vezes em uma copia isolada da base.
+-- Na apresentacao, execute de novo e compare os IDs antes de alterar.
 
 -- U1 - A familia Duarte confirmou os dados cadastrais na auditoria simulada. O filtro usa o CPF unico e a coluna nova ainda nao conferida.
 SELECT idResponsavel, nome, cadastro_conferido
 FROM Responsavel
 WHERE cpf = '000.000.000-01' AND cadastro_conferido = 0;
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idResponsavel | nome | cadastro_conferido
+-- 1 | Helena Duarte | 0
 
 -- U2 - Conferir o cadastro da familia Nogueira pelo CPF, sem presumir a chave primaria.
 SELECT idResponsavel, nome, cadastro_conferido
 FROM Responsavel
 WHERE cpf = '000.000.000-02' AND cadastro_conferido = 0;
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idResponsavel | nome | cadastro_conferido
+-- 2 | Marcos Nogueira | 0
 
 -- U3 - Conferir o cadastro da familia Fernandes pelo mesmo criterio.
 SELECT idResponsavel, nome, cadastro_conferido
 FROM Responsavel
 WHERE cpf = '000.000.000-03' AND cadastro_conferido = 0;
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idResponsavel | nome | cadastro_conferido
+-- 3 | Lúcia Fernandes | 0
 
 -- U4 - Na auditoria simulada, o comprovante da familia Duarte de fevereiro de 2025 indica PIX. Procuro uma cobranca paga, pela data e pelo CPF, sem forma registrada.
 SELECT c.idCobranca, r.nome, c.data_emissao, c.valor,
@@ -95,7 +105,9 @@ FROM Cobranca c
 INNER JOIN Responsavel r ON r.idResponsavel = c.Responsavel_idResponsavel
 WHERE r.cpf = '000.000.000-01' AND c.data_emissao = '2025-02-10'
   AND c.status_pagamento = 'Pago' AND c.forma_pagamento = 'Nao informado';
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idCobranca | nome | data_emissao | valor | status_pagamento | forma_pagamento
+-- 1 | Helena Duarte | 2025-02-10 | 380.00 | Pago | Nao informado
 
 -- U5 - O comprovante simulado da familia Nogueira indica dinheiro. Verifico a cobranca especifica antes de alterar.
 SELECT c.idCobranca, r.nome, c.data_emissao, c.valor,
@@ -104,7 +116,9 @@ FROM Cobranca c
 INNER JOIN Responsavel r ON r.idResponsavel = c.Responsavel_idResponsavel
 WHERE r.cpf = '000.000.000-02' AND c.data_emissao = '2025-03-12'
   AND c.status_pagamento = 'Pago' AND c.forma_pagamento = 'Nao informado';
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idCobranca | nome | data_emissao | valor | status_pagamento | forma_pagamento
+-- 2 | Marcos Nogueira | 2025-03-12 | 400.00 | Pago | Nao informado
 
 -- U6 - O comprovante simulado da familia Fernandes indica cartao. O filtro evita alterar outras cobrancas.
 SELECT c.idCobranca, r.nome, c.data_emissao, c.valor,
@@ -113,7 +127,9 @@ FROM Cobranca c
 INNER JOIN Responsavel r ON r.idResponsavel = c.Responsavel_idResponsavel
 WHERE r.cpf = '000.000.000-03' AND c.data_emissao = '2025-04-08'
   AND c.status_pagamento = 'Pago' AND c.forma_pagamento = 'Nao informado';
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idCobranca | nome | data_emissao | valor | status_pagamento | forma_pagamento
+-- 3 | Lúcia Fernandes | 2025-04-08 | 300.00 | Pago | Nao informado
 
 -- U7 - A vistoria simulada indicou manutencao na gaveta 02. O NOT EXISTS verifica se nao existe sepultamento sem exumacao, para nao bloquear um jazigo ocupado.
 SELECT j.id_jazigo, j.codigo_localizacao, j.status_ocupacao
@@ -125,7 +141,9 @@ WHERE j.codigo_localizacao = 'Setor A, Quadra 1, Nº 02'
       LEFT JOIN Exumacao e ON e.Sepultamento_id_sepultamento = s.id_sepultamento
       WHERE s.Jazigo_id_jazigo = j.id_jazigo AND e.idExumacao IS NULL
   );
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- id_jazigo | codigo_localizacao | status_ocupacao
+-- 2 | Setor A, Quadra 1, Nº 02 | Disponivel
 
 -- U8 - A gaveta 03 tambem precisa de manutencao. Uso o codigo unico e verifico novamente se esta desocupada.
 SELECT j.id_jazigo, j.codigo_localizacao, j.status_ocupacao
@@ -137,7 +155,9 @@ WHERE j.codigo_localizacao = 'Setor A, Quadra 1, Nº 03'
       LEFT JOIN Exumacao e ON e.Sepultamento_id_sepultamento = s.id_sepultamento
       WHERE s.Jazigo_id_jazigo = j.id_jazigo AND e.idExumacao IS NULL
   );
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- id_jazigo | codigo_localizacao | status_ocupacao
+-- 3 | Setor A, Quadra 1, Nº 03 | Disponivel
 
 -- INVESTIGAÇÃO PARA EXPURGO (DELETES)
 -- Ordem prevista: email e jazigo de teste antes do responsavel.
@@ -150,14 +170,18 @@ SELECT r.idResponsavel, r.nome, r.cpf,
        (SELECT COUNT(*) FROM Cobranca c WHERE c.Responsavel_idResponsavel = r.idResponsavel) AS cobrancas
 FROM Responsavel r
 WHERE r.cpf = '000.000.000-99' AND r.nome = 'Cadastro Teste Auditoria';
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idResponsavel | nome | cpf | emails | jazigos | cobrancas
+-- 7 | Cadastro Teste Auditoria | 000.000.000-99 | 1 | 1 | 0
 
 -- D2 - Localizar a chave composta do email de teste. A tabela ResponsavelEmail nao possui tabelas filhas no DDL.
 SELECT e.idResponsavel, e.email, e.tipo, e.data_cadastro
 FROM ResponsavelEmail e
 INNER JOIN Responsavel r ON r.idResponsavel = e.idResponsavel
 WHERE r.cpf = '000.000.000-99' AND e.email = 'teste.auditoria@example.com';
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- idResponsavel | email | tipo | data_cadastro
+-- 7 | teste.auditoria@example.com | Pessoal | 2027-03-01
 
 -- D3 - Localizar o jazigo de teste e contar sepultamentos dependentes. Se houver algum, nao apagar; ele pode ter exumacoes vinculadas.
 SELECT j.id_jazigo, j.codigo_localizacao, j.Responsavel_idResponsavel,
@@ -165,4 +189,54 @@ SELECT j.id_jazigo, j.codigo_localizacao, j.Responsavel_idResponsavel,
 FROM Jazigo j
 INNER JOIN Responsavel r ON r.idResponsavel = j.Responsavel_idResponsavel
 WHERE j.codigo_localizacao = 'TESTE-AUDITORIA' AND r.cpf = '000.000.000-99';
--- Resultado encontrado: pendente de execucao no MySQL.
+-- Resultado encontrado: MySQL 8.4, GitHub Actions (03/12/2026).
+-- id_jazigo | codigo_localizacao | Responsavel_idResponsavel | sepultamentos
+-- 8 | TESTE-AUDITORIA | 7 | 0
+
+-- RELATÓRIOS GERENCIAIS
+-- Executar somente depois dos cenarios 7 e 8 do DML.
+-- Os resultados sao da base ficticia saneada, nao de um cemiterio real.
+
+-- 3.1 - Quais servicos foram cobrados de cada responsavel?
+-- Uso INNER JOIN em quatro tabelas para reunir os dados de cada item.
+-- Multiplico quantidade pelo preco praticado, sem usar o preco de referencia.
+-- Ordeno pela data de emissao mais recente e pelo maior subtotal.
+SELECT c.idCobranca, c.data_emissao, r.nome AS responsavel,
+       s.descricao AS servico, i.quantidade, i.precoPraticado,
+       i.quantidade * i.precoPraticado AS subtotal,
+       c.status_pagamento, c.forma_pagamento
+FROM Cobranca c
+INNER JOIN Responsavel r ON r.idResponsavel = c.Responsavel_idResponsavel
+INNER JOIN ItemCobranca i ON i.idCobranca = c.idCobranca
+INNER JOIN TipoServico s ON s.idServico = i.idServico
+ORDER BY c.data_emissao DESC, subtotal DESC, c.idCobranca, s.idServico;
+-- Resultado encontrado: pendente de execucao apos o saneamento.
+
+-- 3.2 - Quais jazigos nunca receberam um sepultamento?
+-- LEFT JOIN conserva os jazigos mesmo sem registro de sepultamento.
+-- O IS NULL localiza a ausencia de movimentacao, nao apenas vagas livres.
+-- Um jazigo que teve exumacao possui historico e nao entra neste relatorio.
+SELECT j.id_jazigo, r.nome AS responsavel, j.codigo_localizacao,
+       j.capacidade_maxima, j.status_ocupacao
+FROM Jazigo j
+LEFT JOIN Responsavel r ON r.idResponsavel = j.Responsavel_idResponsavel
+LEFT JOIN Sepultamento s ON s.Jazigo_id_jazigo = j.id_jazigo
+WHERE s.id_sepultamento IS NULL
+ORDER BY r.nome, j.codigo_localizacao;
+-- Resultado encontrado: pendente de execucao apos o saneamento.
+
+-- 3.3 - Quais servicos geraram mais receita recebida?
+-- Considero somente cobrancas pagas. COUNT DISTINCT conta cobrancas
+-- sem duplicar o indicador; SUM(quantidade) conta unidades de servico.
+-- SUM do subtotal mostra a receita por tipo, do maior para o menor.
+SELECT s.codigo, s.descricao,
+       COUNT(DISTINCT c.idCobranca) AS cobrancas_pagas,
+       SUM(i.quantidade) AS quantidade_servicos,
+       SUM(i.quantidade * i.precoPraticado) AS receita_recebida
+FROM TipoServico s
+INNER JOIN ItemCobranca i ON i.idServico = s.idServico
+INNER JOIN Cobranca c ON c.idCobranca = i.idCobranca
+WHERE c.status_pagamento = 'Pago'
+GROUP BY s.idServico, s.codigo, s.descricao
+ORDER BY receita_recebida DESC, s.codigo;
+-- Resultado encontrado: pendente de execucao apos o saneamento.

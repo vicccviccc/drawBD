@@ -49,10 +49,10 @@ Separei o script de criação do banco do script que insere os dados. Mantive as
 
 Use o MySQL 8.0.16 ou superior, com uma conexão de teste e permissão para criar bancos.
 
-1. Abra e execute `modelagem/script-ddl.sql` para criar a estrutura.
-2. Execute `modelagem/script-dml.sql` para inserir os dados fictícios.
-3. Selecione o schema `cemiterio_atividade` e execute as consultas de `modelagem/script-dql.sql`.
-4. Execute `modelagem/validar_integridade.sql` para conferir os valores das cobranças, a ordem das datas e a ocupação dos jazigos. O esperado é zero problemas em cada verificação.
+1. Em uma base de teste descartável, execute o `script-ddl.sql` inteiro e o `script-dml.sql` apenas até o fim do cenário 6. Para usar a base anterior, rode só os novos ALTER TABLE e o cenário 6.
+2. Selecione o schema `cemiterio_atividade` e execute as investigações U1–U8 e D1–D3 do `script-dql.sql`. Compare os IDs, os valores anteriores e as dependências com os comentários. Se estiverem diferentes, não execute o saneamento sem ajustar as chaves.
+3. Execute o cenário 7 do DML (oito UPDATEs). Repita D1–D3 antes de executar o cenário 8 (três DELETEs, filhos antes do pai).
+4. Execute os três relatórios gerenciais no fim do DQL e `modelagem/validar_integridade.sql` para conferir a integridade. Não rode o DML todo de uma vez, pois a investigação deve ocorrer antes das mudanças.
 
 **Atenção:** o DDL recria o banco `cemiterio_atividade` e apaga os dados anteriores desse banco. Use somente em ambiente de teste. Para repetir o povoamento, execute novamente o DDL antes do DML.
 
@@ -64,4 +64,4 @@ O GitHub Actions executa os scripts atuais em um MySQL 8.4 isolado, confere as q
 
 ## Evolução e auditoria do banco
 
-A nova etapa acrescenta ALTER TABLE ao fim do DDL e investigações ao DQL (antes chamado consultas.sql). Os registros inválidos são fictícios, criados somente para simular a auditoria. A execução completa do DDL é exclusiva do ambiente de teste; para evoluir a base existente, rode apenas os novos ALTER TABLE. Execute o cenário 6 do DML uma vez e depois as investigações do DQL antes de qualquer saneamento.
+A nova etapa acrescenta ALTER TABLE ao fim do DDL e investigações ao DQL (antes chamado consultas.sql). Os registros inválidos são fictícios, criados somente para simular a auditoria. A execução completa do DDL é exclusiva do ambiente de teste; para evoluir a base existente, rode apenas os novos ALTER TABLE. Execute o cenário 6 do DML uma vez e depois as investigações do DQL antes de qualquer saneamento. Os resultados anteriores às alterações estão documentados no próprio script, com o [log do teste no MySQL 8.4](https://github.com/vicccviccc/drawBD/actions/runs/47118366186). Os três registros inválidos são removidos no cenário 8, depois de verificar as FKs. Os relatórios usam a base já saneada.
