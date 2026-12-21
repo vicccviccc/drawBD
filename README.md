@@ -1,69 +1,131 @@
 # Sistema de Gestão de Cemitério
 
-Repositório criado para a disciplina de Banco de Dados. O projeto consiste no modelagem e implementação do banco de dados para um sistema de administração de cemitério.
+Projeto desenvolvido na disciplina de Banco de Dados do curso de Tecnologia em Sistemas para Internet (IFRN – Campus Canguaretama).
 
-## Mini-Mundo
+## Contexto
 
-O sistema tem como objetivo controlar o espaço físico do cemitério, os registros de sepultamentos e o cadastro dos responsáveis por cada jazigo.
+O sistema foi pensado para auxiliar a administração de um cemitério no controle dos seus espaços, dos registros de sepultamento e exumação e das cobranças feitas às famílias. O cemitério é organizado em setores e quadras, onde cada jazigo possui uma localização única, capacidade máxima e situação de ocupação.
 
-O cemitério é organizado em setores e quadras, onde ficam localizados os jazigos. Cada jazigo possui um código de identificação, o tipo de estrutura (gaveta, ossuário, jazigo da família) e uma capacidade máxima de pessoas.
+Cada jazigo está associado a um responsável, que pode ter mais de um espaço e cadastrar vários e-mails para receber avisos. Nos atendimentos, a administração precisa registrar os dados do falecido e sua certidão de óbito, identificar o local de sepultamento e manter o histórico caso ocorra uma exumação. Também é necessário registrar os serviços contratados e acompanhar o pagamento das cobranças.
 
-Para utilizar um jazigo, é necessário cadastrar um responsável (titular), com nome, CPF e dados de contato. Esse responsável fica vinculado ao jazigo e responde pelo pagamento das taxas de manutenção e dos serviços. Ele pode cadastrar mais de um e-mail, indicando o tipo e a data de cadastro.
+- **Cadastro de responsáveis:** identificação do titular, dados de contato e conferência cadastral.
+- **Gestão de jazigos:** localização, capacidade, situação de ocupação e manutenção.
+- **Sepultamentos e exumações:** registro dos eventos, certidões e autorizações, mantendo o histórico.
+- **Gestão financeira:** serviços contratados, valores, vencimentos, situação e forma de pagamento.
+- **Auditoria e relatórios:** correção de dados, remoção de cadastros de teste e consultas para ajudar nas decisões da administração.
 
-Quando ocorre um óbito, os dados do falecido (nome, CPF, data do óbito e número da certidão) são cadastrados para registrar o sepultamento em um jazigo com espaço disponível. O sistema também mantém o histórico de exumações e controla o vencimento das cobranças dos responsáveis.
+## Regras de negócio
 
-A administração mantém um cadastro dos tipos de serviço (manutenção, limpeza, sepultamento, exumação e transferência). Uma cobrança pode incluir vários serviços, com suas quantidades e preços. O mesmo serviço pode aparecer em várias cobranças.
+- Um responsável pode possuir vários jazigos e receber várias cobranças; cada jazigo e cada cobrança estão vinculados a um único titular.
+- Um jazigo pode receber vários sepultamentos ao longo do tempo, respeitando sua capacidade e situação de ocupação.
+- Um sepultamento está associado a um falecido com certidão de óbito e pode gerar, no máximo, uma exumação autorizada.
+- Uma cobrança pode incluir vários serviços, e cada serviço pode aparecer em várias cobranças. A tabela ItemCobranca guarda a quantidade e o preço praticado no atendimento.
+- O controle da lotação, o prazo legal da exumação e a conferência dos valores das cobranças dependem da lógica das operações, além das restrições do banco.
 
-## Regras de Negócio
+## Diagrama entidade e relacionamento
 
-* Um responsável pode ter uma ou mais concessões de jazigos.
-* Um jazigo só pode receber um novo sepultamento se não tiver atingido a capacidade máxima de gavetas ocupadas.
-* O registro de sepultamento exige obrigatoriamente a inclusão do número da certidão de óbito.
-* A exumação só pode ser agendada após o término do prazo legal mínimo contado a partir da data do sepultamento.
+```mermaid
+erDiagram
+    Responsavel ||--o{ Jazigo : possui
+    Responsavel ||--o{ Cobranca : recebe
+    Responsavel ||--o{ ResponsavelEmail : tem
+    Jazigo ||--o{ Sepultamento : recebe
+    Falecido ||--o| Sepultamento : possui
+    Sepultamento ||--o| Exumacao : pode_gerar
+    Cobranca ||--o{ ItemCobranca : tem
+    TipoServico ||--o{ ItemCobranca : aparece_em
+```
 
-* Cada sepultamento está vinculado a um falecido e pode gerar no máximo uma exumação.
-* Uma cobrança tem um responsável e pode ter vários serviços. A tabela ItemCobranca guarda a quantidade e o preço praticado.
-* A ocupação e a liberação de vagas precisam acompanhar os sepultamentos e as exumações. O prazo legal e a conferência de vagas ainda dependem da lógica do sistema.
+A tabela ItemCobranca representa a relação N:N entre cobranças e serviços. Os demais relacionamentos são 1:N ou 1:0..1, conforme indicado no diagrama.
 
-## Atividade de relacionamentos em SQL (etapa anterior)
+## Diagrama relacional
 
-Fiz uma versao do banco com as tabelas e chaves organizadas para a atividade de relacionamentos 1:N e N:N.
+O modelo abaixo apresenta as nove tabelas com seus campos, chaves e as alterações realizadas após a auditoria. PK identifica a chave primária, FK indica uma referência a outra tabela e UK indica um atributo único.
 
-Arquivos usados nesta atividade:
+```mermaid
+erDiagram
+    Responsavel ||--o{ Jazigo : possui
+    Responsavel ||--o{ Cobranca : recebe
+    Responsavel ||--o{ ResponsavelEmail : tem
+    Jazigo ||--o{ Sepultamento : recebe
+    Falecido ||--o| Sepultamento : possui
+    Sepultamento ||--o| Exumacao : pode_gerar
+    Cobranca ||--o{ ItemCobranca : tem
+    TipoServico ||--o{ ItemCobranca : aparece_em
 
-- [atividade_relacionamentos.sql](atividades-anteriores/atividade_relacionamentos.sql): cria o banco todo, com as 9 tabelas e suas chaves.
-- [MER.md](modelagem/MER.md): diagrama atualizado e explicacao das relacoes.
-- [testar_relacionamentos.sql](atividades-anteriores/testar_relacionamentos.sql): alguns INSERTs e SELECTs para conferir as ligacoes.
+    Responsavel {
+        int idResponsavel PK
+        varchar nome
+        varchar cpf UK
+        varchar telefone
+        varchar endereco "350 caracteres"
+        tinyint cadastro_conferido
+    }
+    Jazigo {
+        int id_jazigo PK
+        varchar codigo_localizacao UK
+        varchar tipo_estrutura
+        int capacidade_maxima
+        varchar status_ocupacao
+        int Responsavel_idResponsavel FK
+    }
+    Falecido {
+        int idFalecido PK
+        varchar nome
+        varchar cpf
+        date data_nascimento
+        date data_falecimento
+        varchar num_certidao_obito UK
+    }
+    Sepultamento {
+        int id_sepultamento PK
+        date data_sepultamento
+        time horario
+        varchar observacoes
+        int Jazigo_id_jazigo FK
+        int Falecido_idFalecido FK,UK
+    }
+    Exumacao {
+        int idExumacao PK
+        date data_exumacao
+        varchar motivo
+        varchar autorizacao_legal UK
+        int Sepultamento_id_sepultamento FK,UK
+    }
+    Cobranca {
+        int idCobranca PK
+        decimal valor
+        date data_emissao
+        date data_vencimento
+        date data_pagamento
+        varchar status_pagamento
+        varchar forma_pagamento
+        int Responsavel_idResponsavel FK
+    }
+    ResponsavelEmail {
+        int idResponsavel PK,FK
+        varchar email PK
+        varchar tipo
+        date data_cadastro
+    }
+    TipoServico {
+        int idServico PK
+        varchar codigo UK
+        varchar descricao
+        decimal valor_referencia
+    }
+    ItemCobranca {
+        int idCobranca PK,FK
+        int idServico PK,FK
+        int quantidade
+        decimal precoPraticado
+    }
+```
 
-## Implementação SQL - DDL e DML
+## Scripts SQL
 
-Separei o script de criação do banco do script que insere os dados. Mantive as tabelas anteriores e acrescentei os campos que faltavam.
+- [script-ddl.sql](script-ddl.sql) – criação das tabelas, chaves, restrições e evolução da estrutura.
+- [script-dml.sql](script-dml.sql) – povoamento fictício, atualização cadastral e expurgo dos registros inválidos.
+- [script-dql.sql](script-dql.sql) – consultas de investigação antes das alterações e relatórios gerenciais após a auditoria.
 
-- [Modelo conceitual (MER)](modelagem/MER.md)
-- [Modelo relacional](modelagem/modelo-relacional.md)
-- [script-ddl.sql](modelagem/script-ddl.sql) - criação das nove tabelas, chaves e restrições.
-- [script-dml.sql](modelagem/script-dml.sql) - cinco cenários que contam a história das operações do cemitério.
-- [script-dql.sql](modelagem/script-dql.sql) - consultas para conferir os registros e os relacionamentos.
-
-## Como executar no MySQL Workbench
-
-Use o MySQL 8.0.16 ou superior, com uma conexão de teste e permissão para criar bancos.
-
-1. Se a base anterior já estiver povoada, execute apenas os ALTER TABLE no fim do `script-ddl.sql` e o cenário 6 do `script-dml.sql`. Para montar uma base descartável do zero, execute o DDL até antes da ETAPA 1, o DML até antes do cenário 6, depois os ALTER TABLE e o cenário 6.
-2. Selecione o schema `cemiterio_atividade` e execute as investigações U1–U8 e D1–D3 do `script-dql.sql`. Compare os IDs, os valores anteriores e as dependências com os comentários. Se estiverem diferentes, não execute o saneamento sem ajustar as chaves.
-3. Execute o cenário 7 do DML (oito UPDATEs). Repita D1–D3 antes de executar o cenário 8 (três DELETEs, filhos antes do pai).
-4. Execute os três relatórios gerenciais no fim do DQL e `modelagem/validar_integridade.sql` para conferir a integridade. Não rode o DML todo de uma vez, pois a investigação deve ocorrer antes das mudanças.
-
-**Atenção:** o DDL recria o banco `cemiterio_atividade` e apaga os dados anteriores desse banco. Use somente em ambiente de teste. Para repetir o povoamento, execute novamente o DDL antes do DML.
-
-Os scripts SQL das atividades anteriores foram separados na pasta [atividades-anteriores](atividades-anteriores/), para preservar o histórico. Os diagramas e os scripts da etapa atual permanecem na pasta `modelagem`. Não é necessário executar todos eles junto com o DDL e DML atuais. Os [resultados da atividade](resultados/README.md) mostram os valores esperados. A validação confere inconsistências nos dados; ela não substitui as regras de negócio que ainda precisam ser implementadas no sistema, como o prazo legal de exumação.
-
-## Testes automáticos
-
-O GitHub Actions executa os scripts atuais em um MySQL 8.4 isolado, confere as quantidades esperadas de registros e verifica se as consultas de integridade retornam zero problemas. Não usa o banco local nem dados reais.
-
-## Evolução e auditoria do banco
-
-A nova etapa acrescenta ALTER TABLE ao fim do DDL e investigações ao DQL (antes chamado consultas.sql). Os registros inválidos são fictícios, criados somente para simular a auditoria. A execução completa do DDL é exclusiva do ambiente de teste; para evoluir a base existente, rode apenas os novos ALTER TABLE. Execute o cenário 6 do DML uma vez e depois as investigações do DQL antes de qualquer saneamento. Os resultados anteriores às alterações estão documentados no próprio script, com o [log do teste no MySQL 8.4](https://github.com/vicccviccc/drawBD/actions/runs/47118366186). Os três registros inválidos são removidos no cenário 8, depois de verificar as FKs. Os relatórios usam a base já saneada.
-
-Os resultados dos relatórios estão abaixo de cada SELECT no DQL e foram copiados do [teste de saneamento e relatórios](https://github.com/vicccviccc/drawBD/actions/runs/47118855579). O teste conferiu 3 cadastros revisados, 3 formas de pagamento informadas, 2 jazigos em manutenção e a ausência dos 3 registros inválidos. A receita recebida não inclui cobranças pendentes. As vagas físicas dos jazigos em manutenção não devem ser oferecidas para novos sepultamentos.
+Os comentários dos scripts descrevem o contexto das operações e as decisões do minimundo. As investigações do DQL devem ser feitas antes dos cenários de atualização e exclusão no DML. O DROP inicial do DDL é destinado apenas à recriação de uma base de teste.
