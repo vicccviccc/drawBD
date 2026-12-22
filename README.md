@@ -24,17 +24,7 @@ Cada jazigo está associado a um responsável, que pode ter mais de um espaço e
 
 ## Diagrama entidade e relacionamento
 
-```mermaid
-erDiagram
-    Responsavel ||--o{ Jazigo : possui
-    Responsavel ||--o{ Cobranca : recebe
-    Responsavel ||--o{ ResponsavelEmail : tem
-    Jazigo ||--o{ Sepultamento : recebe
-    Falecido ||--o| Sepultamento : possui
-    Sepultamento ||--o| Exumacao : pode_gerar
-    Cobranca ||--o{ ItemCobranca : tem
-    TipoServico ||--o{ ItemCobranca : aparece_em
-```
+![Diagrama entidade-relacionamento do cemitério: entidades, losangos de relacionamento e cardinalidades](diagramas/der-cemiterio.png)
 
 A tabela ItemCobranca representa a relação N:N entre cobranças e serviços. Os demais relacionamentos são 1:N ou 1:0..1, conforme indicado no diagrama.
 
