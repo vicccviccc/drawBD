@@ -24,7 +24,45 @@ Cada jazigo está associado a um responsável, que pode ter mais de um espaço e
 
 ## Diagrama entidade e relacionamento
 
-![Diagrama entidade-relacionamento do cemitério: entidades, losangos de relacionamento e cardinalidades](diagramas/der-cemiterio.png)
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    lineColor: '#71867B'
+    edgeLabelBackground: '#F4F3EE'
+    fontFamily: 'Arial, sans-serif'
+    fontSize: '15px'
+  flowchart:
+    curve: linear
+    nodeSpacing: 32
+    rankSpacing: 38
+---
+flowchart TB
+    R["Responsável"]:::cadastro
+    EM["E-mail do responsável"]:::cadastro
+    J["Jazigo"]:::operacao
+    F["Falecido"]:::operacao
+    S["Sepultamento"]:::operacao
+    E["Exumação"]:::operacao
+    C["Cobrança"]:::financeiro
+    I["Item da cobrança"]:::financeiro
+    TS["Tipo de serviço"]:::financeiro
+    R ---|1| TEM{"tem"}:::relacao ---|"0..N"| EM
+    R ---|1| POSSUI{"possui"}:::relacao ---|"0..N"| J
+    R ---|1| COBRA{"recebe"}:::relacao ---|"0..N"| C
+    J ---|1| OCUPA{"recebe"}:::relacao ---|"0..N"| S
+    F ---|1| REG{"possui"}:::relacao ---|"0..1"| S
+    S ---|1| EX{"pode gerar"}:::relacao ---|"0..1"| E
+    C ---|1| CONTEM{"contém"}:::relacao ---|"0..N"| I
+    TS ---|1| CLASSIFICA{"identifica"}:::relacao ---|"0..N"| I
+    classDef cadastro fill:#E0EDE7,stroke:#2D6052,color:#20483D,stroke-width:2px
+    classDef operacao fill:#E4ECF0,stroke:#385C71,color:#29495C,stroke-width:2px
+    classDef financeiro fill:#F1E7DB,stroke:#986840,color:#694322,stroke-width:2px
+    classDef relacao fill:#F4F3EE,stroke:#71867B,color:#243A36,stroke-width:1.5px
+```
+
+As cores identificam as áreas de cadastro (verde), operações (azul) e financeiro (marrom). A cardinalidade 0..N indica zero ou vários registros; 0..1 indica zero ou um.
 
 A tabela ItemCobranca representa a relação N:N entre cobranças e serviços. Os demais relacionamentos são 1:N ou 1:0..1, conforme indicado no diagrama.
 
